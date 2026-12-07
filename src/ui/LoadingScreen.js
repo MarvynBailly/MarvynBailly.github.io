@@ -129,18 +129,31 @@ export class LoadingScreen {
      * @param {string} message - Message to display
      */
     error(message) {
-        this._stop();
-
-        if (this.root.dataset.onError === 'dismiss') {
-            this.root.classList.add('hidden');
+        if (this.quiet) {
+            this.dismiss();
             return;
         }
 
+        this._stop();
         this.root.classList.remove('hidden');
         const p = document.createElement('p');
         p.className = 'loading-message';
         p.textContent = message;
         this.root.replaceChildren(p);
+    }
+
+    /**
+     * Stop and fade out at once, without a message: for when the page has its
+     * own way of saying the simulation is not coming (src/ui/StaticFallback.js).
+     */
+    dismiss() {
+        this._stop();
+        this.root.classList.add('hidden');
+    }
+
+    /** Whether the page asked for failures to be quiet (data-on-error="dismiss"). */
+    get quiet() {
+        return this.root.dataset.onError === 'dismiss';
     }
 
     /** Stop the render loop and release the concept's DOM. */

@@ -9,6 +9,7 @@
 
 import { SimulationManager } from './core/SimulationManager.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
+import { showStaticFallback, reasonFor } from './ui/StaticFallback.js';
 import { AsciiRenderer } from './rendering/AsciiRenderer.js';
 import { ASCII_SCHEMES } from './rendering/asciiSchemes.js';
 import { Config } from './config.js';
@@ -32,6 +33,10 @@ let frameCount = 0;
 let fpsDisplay = null;
 let frametimeDisplay = null;
 let resizePending = false;
+
+// Set when startup fails or the GPU takes the context away: from then on the
+// page shows the static fallback and nothing drives the simulation
+let stopped = false;
 
 /**
  * Initialize the application
@@ -91,14 +96,24 @@ async function init() {
         // Coalesce resize events into one rebuild per frame: dragging a window
         // edge fires them faster than the framebuffers can be reallocated.
         window.addEventListener('resize', () => {
-            if (resizePending) return;
+            if (resizePending || stopped) return;
             resizePending = true;
             requestAnimationFrame(() => {
                 resizePending = false;
+                if (stopped) return;
                 resizeCanvas(canvas);
                 simulation.resize();
                 ascii.refresh();
             });
+        });
+
+        // A GPU reset or a driver crash takes the context away for good: the
+        // simulation does not rebuild itself, so stop drawing into a dead
+        // canvas and show the still background, as if it had never started.
+        canvas.addEventListener('webglcontextlost', () => {
+            console.warn('WebGL context lost; showing the static background');
+            stopped = true;
+            showStaticFallback('lost', { notice: !loading.quiet });
         });
 
         // Start render loop before the handoff so the sim is already running
@@ -111,8 +126,13 @@ async function init() {
         console.log('Fluid simulation initialized successfully!');
 
     } catch (error) {
+        // No WebGL, or startup failed partway. The page is still worth having:
+        // drop the overlay rather than covering the header and the links with
+        // an error, and put a still background where the fluid would be.
         console.error('Failed to initialize simulation:', error);
-        loading.error(`Error: ${error.message}`);
+        stopped = true;
+        loading.dismiss();
+        showStaticFallback(reasonFor(error), { notice: !loading.quiet });
     }
 }
 
@@ -122,6 +142,8 @@ async function init() {
  * @param {number} currentTime - Current time in milliseconds
  */
 function render(currentTime) {
+    if (stopped) return;
+
     // Elapsed is what actually happened; dt is what the solver is willing to
     // take in one step. Reporting the first and integrating the second is why
     // the stats panel used to insist the page was running at 62fps.
@@ -375,6 +397,7 @@ function setupSceneMenu() {
  */
 function setupPageArrows() {
     const go = (step) => {
+        if (stopped) return;
         const current = PAGES.findIndex((page) => page.scene === simulation.activeScene?.id);
         // From a scene that is not one of the pages, either arrow goes to the first
         const next = current < 0 ? 0 : (current + step + PAGES.length) % PAGES.length;
