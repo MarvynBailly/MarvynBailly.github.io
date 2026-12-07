@@ -202,6 +202,93 @@ code {
     height: 100%;
 }
 
+/* =========================================================================
+   Static fallback: no WebGL, or the simulation could not start
+   (src/ui/StaticFallback.js puts .no-webgl on the body)
+   ========================================================================= */
+
+/* The controls that only mean something with a running simulation */
+body.no-webgl #fluid-canvas,
+body.no-webgl .page-arrow,
+body.no-webgl .simulation-controls,
+body.no-webgl #info-panel,
+body.no-webgl #settings-panel,
+body.no-webgl #stats {
+    display: none;
+}
+
+/* A still colour field where the fluid would be. Deliberately static and
+   unfiltered: without WebGL the browser is often compositing on the CPU, so
+   an animated or blurred full-screen layer would cost what the page lacks. */
+body.no-webgl::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(42% 52% at 24% 70%, rgba(201, 154, 91, 0.22), transparent 70%),
+        radial-gradient(46% 56% at 76% 36%, rgba(127, 176, 201, 0.22), transparent 70%),
+        radial-gradient(34% 42% at 58% 84%, rgba(150, 112, 190, 0.16), transparent 70%),
+        radial-gradient(30% 36% at 40% 26%, rgba(96, 168, 150, 0.12), transparent 70%),
+        var(--color-bg);
+}
+
+.webgl-notice {
+    position: relative;
+    max-width: 440px;
+    margin: 14px 40px 0;
+    padding: 14px 52px 14px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    pointer-events: auto;
+}
+
+/* Only where a page has no header to sit under */
+body > .webgl-notice {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    margin: 0 20px 0 0;
+    z-index: 20;
+}
+
+.webgl-notice-title {
+    margin: 0 0 6px;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.webgl-notice-title::before {
+    content: "» ";
+    color: var(--color-primary);
+}
+
+.webgl-notice-text {
+    margin: 0;
+    color: var(--color-text-dim);
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.webgl-notice .close-btn {
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    font-size: 17px;
+}
+
+@media (max-width: 768px) {
+    .webgl-notice {
+        margin: 10px 20px 0;
+    }
+}
+
 /* Pre-boot fallback text, and the error state if init throws */
 .loading-message {
     color: var(--color-text-dim);

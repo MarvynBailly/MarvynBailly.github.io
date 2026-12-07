@@ -91,6 +91,11 @@
         .f-hint span {
             color: var(--color-primary);
         }
+
+        /* Nothing to drag without the simulation (src/ui/StaticFallback.js) */
+        body.no-webgl .f-hint {
+            display: none;
+        }
     </style>
 </head>
 

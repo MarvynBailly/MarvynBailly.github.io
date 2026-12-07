@@ -54,7 +54,11 @@ export class WebGLContextManager {
         }
 
         if (!this.gl) {
-            throw new Error('WebGL not supported');
+            // Tagged so the page can tell "this browser has no WebGL" apart
+            // from a failure later in startup (src/ui/StaticFallback.js)
+            const error = new Error('WebGL not supported');
+            error.code = 'webgl-unavailable';
+            throw error;
         }
 
         // Set clear color
